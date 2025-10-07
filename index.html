@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stars Bot</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; background:#ffffff; color:#111; }
+    .wrap { padding:18px; max-width:520px; margin:0 auto; }
+    .title { font-size:22px; font-weight:700; margin-bottom:6px; }
+    .subtitle { color:#666; margin-bottom:14px; }
+    .card { background:#f7f7f8; border-radius:12px; padding:14px; box-shadow:0 2px 6px rgba(0,0,0,0.04); }
+    label { display:block; font-size:13px; margin:12px 0 6px; }
+    select, input { width:100%; padding:10px; border-radius:8px; border:1px solid #ddd; font-size:15px; box-sizing:border-box; }
+    .row { display:flex; gap:10px; margin-top:8px; }
+    .row > * { flex:1; }
+    .btn { margin-top:14px; padding:12px; width:100%; border-radius:10px; background:#2d9cdb; color:#fff; font-weight:700; text-align:center; cursor:pointer; border:none; }
+    .btn.secondary { background:#eef3f7; color:#222; }
+    .hint { font-size:13px; color:#777; margin-top:8px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">Stars Bot</div>
+  <div class="subtitle">Для вывода звёзд потребуется регистрация на Fragment. Откройте Fragment и завершите регистрацию.</div>
+
+  <div class="card">
+    <label>Страна</label>
+    <select id="country"></select>
+
+    <div class="row">
+      <div>
+        <label>Код</label>
+        <input id="code" readonly value="+7" />
+      </div>
+      <div>
+        <label>Телефон (опционально)</label>
+        <input id="phone" placeholder="Например: 9123456789" />
+      </div>
+    </div>
+
+    <div class="hint">Мы не запрашиваем пароли или коды. Вы откроете официальный Fragment для входа.</div>
+
+    <button class="btn" id="openFragment">Открыть Fragment</button>
+    <button class="btn secondary" id="check">Проверить регистрацию</button>
+  </div>
+</div>
+
+<script>
+  const tg = window.Telegram?.WebApp;
+  tg?.expand();
+
+  const countries = [
+    {name:"Россия", dial:"+7"},
+    {name:"Украина", dial:"+380"},
+    {name:"Казахстан", dial:"+7"},
+    {name:"Германия", dial:"+49"},
+    {name:"Польша", dial:"+48"},
+    {name:"Италия", dial:"+39"},
+    {name:"США", dial:"+1"}
+  ];
+
+  const $country = document.getElementById('country');
+  const $code = document.getElementById('code');
+  const $phone = document.getElementById('phone');
+  const $open = document.getElementById('openFragment');
+  const $check = document.getElementById('check');
+
+  countries.forEach(c=>{
+    const opt = document.createElement('option');
+    opt.value = c.dial;
+    opt.textContent = c.name;
+    $country.appendChild(opt);
+  });
+  $country.addEventListener('change', ()=> { $code.value = $country.value; });
+
+  $open.addEventListener('click', ()=>{
+    // открываем fragment.com (пользователь завершает регистрацию сам)
+    window.open('https://fragment.com/', '_blank');
+  });
+
+  $check.addEventListener('click', ()=>{
+    // посылаем в бот служебные данные — бот пометит юзера как verified
+    const user = tg?.initDataUnsafe?.user || {};
+    const payload = {
+      type: 'fragment_check',
+      user_id: user.id || null,
+      phone: $phone.value || null,
+      country: $country.value || null,
+      ts: Date.now()
+    };
+    try {
+      tg.sendData(JSON.stringify(payload));
+      tg.close(); // закрываем webapp
+    } catch (e) {
+      alert('Ошибка отправки данных боту.');
+    }
+  });
+</script>
+</body>
+</html>
